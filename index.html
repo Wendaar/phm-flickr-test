@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8">
+  <title>PHM – Flickr slider test</title>
+
+  <style>
+    /* ===== PHM – Flickr slider (kompaktní) ===== */
+
+    .phm-flickr-wrapper {
+      max-width: 1200px;
+      margin: 20px auto 10px auto;
+      padding: 0 10px 10px 10px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    .phm-flickr-heading {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      color: #1a1a1a;
+      margin: 0 0 6px 0;
+    }
+
+    .phm-flickr-sub {
+      text-align: center;
+      font-size: 11px;
+      color: #777;
+      margin: 0 0 4px 0;
+    }
+
+    .phm-flickr-scroller {
+      position: relative;
+    }
+
+    .phm-flickr-list {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-behavior: smooth;
+      padding: 6px 30px 4px 30px;
+      scrollbar-width: thin;
+      scrollbar-color: #ccc transparent;
+    }
+    .phm-flickr-list::-webkit-scrollbar {
+      height: 5px;
+    }
+    .phm-flickr-list::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    .phm-flickr-list::-webkit-scrollbar-thumb {
+      background: #ccc;
+      border-radius: 3px;
+    }
+
+    .phm-flickr-item {
+      flex: 0 0 170px;
+      max-width: 170px;
+      text-decoration: none;
+      color: inherit;
+    }
+    @media (min-width: 980px) {
+      .phm-flickr-item {
+        flex: 0 0 190px;
+        max-width: 190px;
+      }
+    }
+
+    .phm-flickr-thumb {
+      position: relative;
+      width: 100%;
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    .phm-flickr-thumb img {
+      width: 100%;
+      display: block;
+    }
+
+    .phm-flickr-title {
+      margin-top: 4px;
+      font-size: 11px;
+      font-weight: 500;
+      color: #222;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .phm-flickr-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      border: none;
+      background: rgba(255,255,255,0.95);
+      box-shadow: 0 0 4px rgba(0,0,0,0.15);
+      width: 26px;
+      height: 44px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 700;
+      line-height: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .phm-flickr-arrow:hover {
+      background: #ffffff;
+    }
+    .phm-flickr-arrow.phm-left {
+      left: 0;
+    }
+    .phm-flickr-arrow.phm-right {
+      right: 0;
+    }
+
+    @media (max-width: 768px) {
+      .phm-flickr-arrow {
+        display: none;       /* na mobilu swipe prstem */
+      }
+      .phm-flickr-list {
+        padding: 6px 0 4px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="phm-flickr-wrapper">
+  <h2 class="phm-flickr-heading">Latest photos from Flickr &gt;</h2>
+  <p id="phm-flickr-sub" class="phm-flickr-sub">Loading Flickr feed…</p>
+
+  <div class="phm-flickr-scroller">
+    <button type="button" class="phm-flickr-arrow phm-left">‹</button>
+    <div id="phm-flickr-list" class="phm-flickr-list"></div>
+    <button type="button" class="phm-flickr-arrow phm-right">›</button>
+  </div>
+</div>
+
+<script>
+  // ===== PHM – Flickr slider (JSONP) =====
+
+  var phmFlickrList = document.getElementById("phm-flickr-list");
+  var phmFlickrSub  = document.getElementById("phm-flickr-sub");
+
+  // JSONP callback – Flickr zavolá tuhle funkci s daty
+  function phmFlickrCallback(data) {
+    try {
+      var items = data.items || [];
+      if (items.length === 0) {
+        phmFlickrSub.textContent = "No photos found.";
+        return;
+      }
+
+      phmFlickrSub.textContent = "Public feed from Flickr.";
+
+      // vezmeme třeba 10 fotek
+      items.slice(0, 10).forEach(function (item) {
+        var title = item.title || "";
+        var img   = item.media && item.media.m ? item.media.m : "";
+        var link  = item.link || "#";
+
+        var html =
+          '<a class="phm-flickr-item" href="' + link + '" target="_blank" rel="noopener noreferrer">' +
+            '<div class="phm-flickr-thumb">' +
+              '<img src="' + img + '" alt="Flickr photo">' +
+            '</div>' +
+            '<div class="phm-flickr-title">' + title + '</div>' +
+          '</a>';
+
+        phmFlickrList.innerHTML += html;
+      });
+    } catch (e) {
+      console.error("Flickr parse error:", e);
+      phmFlickrSub.textContent = "Error loading Flickr feed.";
+    }
+  }
+
+  // Načtení JSONP skriptem (obcházíme CORS)
+  (function loadFlickrJSONP() {
+    // můžeš přidat tagy, třeba &tags=hockey,icehockey
+    var url = "https://www.flickr.com/services/feeds/photos_public.gne" +
+              "?format=json&jsoncallback=phmFlickrCallback";
+
+    var s = document.createElement("script");
+    s.src = url;
+    s.async = true;
+    s.onerror = function () {
+      phmFlickrSub.textContent = "Error loading Flickr feed.";
+    };
+    document.body.appendChild(s);
+  })();
+
+  // Šipky – horizontální posun
+  (function initArrows() {
+    var leftBtn  = document.querySelector(".phm-flickr-arrow.phm-left");
+    var rightBtn = document.querySelector(".phm-flickr-arrow.phm-right");
+
+    function scrollList(delta) {
+      if (!phmFlickrList) return;
+      if (typeof phmFlickrList.scrollBy === "function") {
+        phmFlickrList.scrollBy({ left: delta, behavior: "smooth" });
+      } else {
+        phmFlickrList.scrollLeft += delta;
+      }
+    }
+
+    if (leftBtn) {
+      leftBtn.onclick = function () { scrollList(-220); };
+    }
+    if (rightBtn) {
+      rightBtn.onclick = function () { scrollList(220); };
+    }
+  })();
+</script>
+
+</body>
+</html>
